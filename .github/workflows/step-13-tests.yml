@@ -1,0 +1,43 @@
+# Step 13: build the widgets, type-check (Worker and widgets) and run the
+# Workers-runtime tests on every change to the step. The tests include the
+# widget links and resources, the skills (skills/list, skills/get and
+# resources/read for two companies), the UserState Durable Object (drafts,
+# rate limit, alarm), bulk imports through the local queue (redelivery,
+# a user removed mid-import), the sales-report Workflow (end to end, and an
+# approver demoted before publish), and the retrieval question set
+# (test/evals/retrieval.test.ts), run with the deterministic test embedder:
+# no network, no secrets, and the build fails if found-in-the-top-three or
+# correct abstentions drop below evals/baseline.json. The measured run with
+# the real model (npm run eval:retrieval) needs a Wrangler login and a Neon
+# branch, so it's run by hand and recorded in evals/results-bge-m3.json.
+name: step-13 tests
+
+on:
+  pull_request:
+    paths: ["step-13-cloudflare-workflows/**", ".github/workflows/step-13-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["step-13-cloudflare-workflows/**"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-13-cloudflare-workflows
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-13-cloudflare-workflows/package-lock.json
+      - run: npm ci
+      - run: npm run build:widgets
+      - run: npx tsc -p .
+      - run: npx tsc -p widgets
+      - run: npm test

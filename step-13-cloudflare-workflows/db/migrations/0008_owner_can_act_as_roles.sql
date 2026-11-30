@@ -1,0 +1,12 @@
+-- 0008: let the owner act as the two login roles, for testing.
+--
+-- The data matrix (test-db/data-matrix.db.ts) must run its queries exactly as
+-- the Worker does: as stockroom_app, under row-level security. Rather than
+-- keep that role's password on a laptop, the test connects as the owner and
+-- runs `SET LOCAL ROLE stockroom_app` inside each transaction.
+--
+-- SET TRUE allows that switch. INHERIT FALSE means the owner doesn't quietly
+-- gain the roles' rights otherwise. The owner can grant this to itself
+-- because it created the roles (Postgres 16 and later give a role's creator
+-- the ADMIN option on it).
+GRANT stockroom_app, stockroom_projector TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
