@@ -49,20 +49,20 @@ describe("remove_member", () => {
   it("removes a member, who loses access on their next call", async () => {
     const { ownerToken, member, memberToken } = await setup();
     expect((await callTool("database_status", {}, memberToken)).isError).toBeFalsy();
-    const result = await callTool("remove_member", { userId: member.userId }, ownerToken);
-    expect(result.structuredContent).toEqual({ userId: member.userId, removed: true });
+    const result = await callTool("remove_member", { email: member.email }, ownerToken);
+    expect(result.structuredContent).toEqual({ email: member.email, removed: true });
     await expect(rpc("tools/list", {}, undefined, memberToken)).rejects.toThrow(/403/);
   });
 
   it("refuses a Member, removing yourself, and the last Owner", async () => {
     const { owner, ownerToken, member, memberToken } = await setup();
-    const asMember = await callTool("remove_member", { userId: owner.userId }, memberToken);
+    const asMember = await callTool("remove_member", { email: owner.email }, memberToken);
     expect(asMember.isError).toBe(true);
     expect(asMember.content[0].text).toContain('"members:remove" permission');
-    const self = await callTool("remove_member", { userId: owner.userId }, ownerToken);
+    const self = await callTool("remove_member", { email: owner.email }, ownerToken);
     expect(self.isError).toBe(true);
     expect(self.content[0].text).toMatch(/can't remove yourself/);
-    expect((await callTool("remove_member", { userId: "not-a-member" }, ownerToken)).isError).toBe(true);
+    expect((await callTool("remove_member", { email: "not-a-member@example.com" }, ownerToken)).isError).toBe(true);
     expect((await callTool("database_status", {}, memberToken)).isError).toBeFalsy(); // still a member
     void member;
   });

@@ -10,6 +10,11 @@ import { OnboardingService } from "./application/services/onboarding-service";
 import { OrganizationChoiceService } from "./application/services/organization-choice-service";
 import { RolesService, seedDefaultRoles } from "./application/services/roles-service";
 import { SalesService } from "./application/services/sales-service";
+import { CompanyService } from "./application/services/company-service";
+import type { SettingsRepository } from "./domain/ports/persistence/settings-repository";
+import { KvSettingsCache } from "./infrastructure/cache/kv-settings-cache";
+import { MemorySettingsRepository } from "./infrastructure/persistence/memory/memory-settings-repository";
+import { SqlSettingsRepository } from "./infrastructure/persistence/neon/sql-settings-repository";
 import type { Membership } from "./domain/entities/membership";
 import type { AuthProvider } from "./domain/ports/auth/auth-provider";
 import type { EmailSender } from "./domain/ports/notifications/email-sender";
@@ -172,6 +177,13 @@ function selectSalesRepository(tenant: TenantContext): SalesRepository {
   return new SqlSalesRepository(routeTenant(tenant, env as unknown as TenantBindings), tenant.orgId);
 }
 
+/** The company's settings, in its own database (as the router picks it). */
+function selectSettingsRepository(tenant: TenantContext): SettingsRepository {
+  const bindings = env as unknown as { DATABASE_FOR_TESTS?: string };
+  if (bindings.DATABASE_FOR_TESTS === "memory") return new MemorySettingsRepository(tenant.orgId);
+  return new SqlSettingsRepository(routeTenant(tenant, env as unknown as TenantBindings), tenant.orgId);
+}
+
 /** Everything the presentation layer (tools, resources, prompts) may use, for one caller. */
 export interface Services {
   /** Who is calling and what their role allows, as checked on this request. */
@@ -184,6 +196,8 @@ export interface Services {
   sales: SalesService;
   roles: RolesService;
   members: MembersService;
+  /** The caller's companies and their company's settings. */
+  company: CompanyService;
 }
 
 /**
@@ -201,6 +215,11 @@ export function buildServices(tenant: TenantContext): Services {
     sales: new SalesService(selectSalesRepository(tenant), membership),
     // Built for the caller's organization only: it can't reach another's roles.
     roles: new RolesService(new D1RoleRepository(env.AUTH_DB, membership.organizationId), membership),
+    // Built for the caller's company only; settings cached under org:<orgId>:settings.
+    company: new CompanyService(
+      { memberships: new D1MembershipReader(env.AUTH_DB), settings: selectSettingsRepository(tenant), cache: new KvSettingsCache(env.TENANT_CACHE, tenant) },
+      membership,
+    ),
     members: new MembersService(
       {
         memberships: new D1MembershipReader(env.AUTH_DB),

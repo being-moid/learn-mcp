@@ -63,6 +63,50 @@ prompt takes a company or user ID as input.
 | Logs | tenant context | no rows or Postgres error details in logs (code and constraint only); `orgId` may appear as a field, never row values |
 | Resources and prompts | none in this server since step 05 | if added, they get the tenant context like tools |
 
-## Test results
+## Live companies on step 07
 
-_Filled in from `test/tenancy/` once the suite runs (prompt 7)._
+| Company | Tier | Database |
+| --- | --- | --- |
+| Moid's company | shared | `neondb` (with RLS), through `HYPERDRIVE` |
+| Kevin's company | dedicated | `stockroom_enterprise`, through `HYPERDRIVE_ENTERPRISE` |
+
+`database_status` reports each caller's tier and `current_database()`, which
+is how to confirm where a company's queries went.
+
+## Test results (1 December 2026)
+
+Two halves, so each runs where it can be real:
+
+**`test/tenancy/cross-tenant.test.ts`** (`npm test`, Workers runtime, real
+auth and access checks, stand-in business database). Company A shared,
+company B dedicated. 10 of 10 pass:
+
+| Attempt | Result |
+| --- | --- |
+| A tool input that names a company, tenant or user (every tool scanned) | none exists |
+| Routing from a request | refused: the tier comes from D1, `database_status` shows shared for A, dedicated for B |
+| `orgId` / `organization_id` / `company` arguments naming B | ignored: the answer is A's |
+| A changes settings, B reads them (database and KV) | B still has the defaults; KV keys are `org:<A>:settings` and `org:<B>:settings` |
+| A member changes settings | refused: needs `settings:manage` |
+| A's admin removes or re-roles B's member (by email) | refused: "not a member of your organization" |
+| A switches to B (set-active, picker) | refused: no token for B is issued |
+| `list_my_companies` | shows only A's companies, and says to reconnect to switch |
+| A demoted admin calls an admin tool with the same token | refused on the next call |
+| A removed member calls any tool with an unexpired token | HTTP 403 `not_a_member` before any tool runs |
+
+**`test-db/tenancy.db.ts` and `test-db/data-matrix.db.ts`** (`npm run test:db`,
+real SQL on Neon's `step-07-dev`, as `stockroom_app` under RLS). 39 of 39
+database tests pass, including:
+
+| Attempt | Result |
+| --- | --- |
+| Both tenant databases on the same migrations | yes (0001 to 0009) |
+| Every one of A's tools (shared database) | never returns B's rows |
+| B's tools (dedicated database) | see only B |
+| A company sent to the wrong database | finds nothing: its rows aren't there |
+| A query with no WHERE inside the dedicated database | RLS shows only B (the demo rows there stay hidden) |
+| Settings | per company, in each company's own database |
+| Guessed order IDs | no tool takes an order ID; create_order with another company's customer or product gets the same "not found" as a made-up one |
+| The data matrix (database alone, code alone, positive) | no leak; catches all three planted bugs |
+
+Not covered here: per-company single sign-on (optional prompt 6, not built).

@@ -2,6 +2,7 @@
 // 0004) into a real company, so a signed-in user of that company sees data.
 //
 //   npm run db:seed -- --branch step-07-dev --org <organization ID>
+//   npm run db:seed -- --branch step-07 --org <ID> --database stockroom_enterprise   (a dedicated company)
 //
 // The organization ID is the company's ID in the auth database (D1), the
 // one in the access token. Find yours with:
@@ -24,7 +25,8 @@ if (!org) fail("Say which company to copy the sample data into: --org <organizat
 if (org === "demo") fail("That's the demo company itself; give your own organization's ID.");
 if (!/^[A-Za-z0-9_-]{1,64}$/.test(org)) fail("That doesn't look like an organization ID (letters, digits, - and _ only).");
 
-const client = await connectToBranch(flags.get("branch"));
+// A dedicated-tier company is seeded in its own database: --database stockroom_enterprise.
+const client = await connectToBranch(flags.get("branch"), flags.get("database") || "neondb");
 try {
   await client.query("BEGIN");
   const copied = await copyDemoSales(client, org);

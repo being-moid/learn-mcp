@@ -17,7 +17,8 @@
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:connect-hyperdrive": "node db/connect-hyperdrive.ts",
     "db:copy-step-06-auth": "node db/copy-step-06-auth.ts",
-    "db:migrate:all": "node db/migrate.ts --all"
+    "db:migrate:all": "node db/migrate.ts --all",
+    "db:close-company": "node db/close-company.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.28",

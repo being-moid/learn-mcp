@@ -1,5 +1,5 @@
 import { can, type MemberSummary, type Membership } from "../../domain/entities/membership";
-import { ForbiddenError, GuardrailError } from "../../domain/errors";
+import { ForbiddenError, GuardrailError, NotFoundError } from "../../domain/errors";
 import { DEFAULT_ROLES } from "../../domain/permissions";
 import type { Invitation, InvitationRepository } from "../../domain/ports/persistence/invitation-repository";
 import type { MembershipReader } from "../../domain/ports/persistence/membership-reader";
@@ -24,6 +24,19 @@ export class MembersService {
     private readonly deps: MembersServiceDependencies,
     private readonly caller: Membership,
   ) {}
+
+  /**
+   * The user ID of the member with this email in the caller's organization.
+   * Tools name members by email (step 07: no tool takes a user ID), and this
+   * lookup only ever searches the caller's own organization, so someone in
+   * another company is "not a member" here exactly like a stranger.
+   */
+  async memberIdByEmail(email: string): Promise<string> {
+    const address = email.trim().toLowerCase();
+    const member = (await this.deps.memberships.listMembers(this.caller.organizationId)).find((m) => m.email.toLowerCase() === address);
+    if (!member) throw new NotFoundError(`Nobody with the email ${address} is a member of your organization. Check list_company_members.`);
+    return member.userId;
+  }
 
   async list(): Promise<MemberSummary[]> {
     this.require("members:read");

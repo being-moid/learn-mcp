@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import type { Services } from "../../../composition";
 import type { Tool } from "../tool-kit";
 import { adminTools } from "./admin";
+import { companyTools } from "./company";
 import { databaseTools } from "./database";
 import { orderTools } from "./orders";
 import { salesTools } from "./sales";
@@ -11,7 +12,7 @@ import { salesTools } from "./sales";
  * every caller; each one checks its declared permission against the caller's
  * current role on every call and refuses with a clear message if it's missing.
  */
-export const tools: Tool[] = [...salesTools, ...orderTools, ...databaseTools, ...adminTools];
+export const tools: Tool[] = [...salesTools, ...orderTools, ...databaseTools, ...companyTools, ...adminTools];
 
 export function registerTools(server: McpServer, services: Services): void {
   for (const tool of tools) tool.register(server, services);

@@ -85,7 +85,7 @@ describe("order tools", () => {
     const member = await addMember(owner, "ReadOnly");
     const memberToken = await issueAccessToken(member, client, owner.organizationId);
     const role = await callTool("create_role", { name: "Viewer", permissions: ["sales:read"] }, ownerToken);
-    await callTool("assign_member_role", { userId: member.userId, roleId: role.structuredContent.id }, ownerToken);
+    await callTool("assign_member_role", { email: member.email, roleId: role.structuredContent.id }, ownerToken);
 
     const refused = await callTool("create_order", { customer: "Corner Market", lines: [{ product: "Olive Oil 1L", quantity: 1 }] }, memberToken);
     expect(refused.isError).toBe(true);

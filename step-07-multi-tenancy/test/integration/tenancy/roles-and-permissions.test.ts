@@ -38,7 +38,7 @@ describe("roles and permissions", () => {
     expect((await callTool("database_status", {}, memberToken)).isError).toBeFalsy();
 
     const directory = await callTool("create_role", { name: "Directory only", permissions: ["members:read"] }, ownerToken);
-    const assigned = await callTool("assign_member_role", { userId: member.userId, roleId: directory.structuredContent.id }, ownerToken);
+    const assigned = await callTool("assign_member_role", { email: member.email, roleId: directory.structuredContent.id }, ownerToken);
     expect(assigned.isError).toBeFalsy();
 
     expect((await callTool("list_company_members", {}, memberToken)).isError).toBeFalsy();
@@ -51,7 +51,7 @@ describe("roles and permissions", () => {
     const { owner, ownerToken } = await organizationWithMember();
     const roles = await callTool("list_roles", {}, ownerToken);
     const admin = roles.structuredContent.roles.find((r: { builtin: string }) => r.builtin === "admin");
-    const result = await callTool("assign_member_role", { userId: owner.userId, roleId: admin.id }, ownerToken);
+    const result = await callTool("assign_member_role", { email: owner.email, roleId: admin.id }, ownerToken);
     expect(result.isError).toBe(true);
     expect(text(result)).toContain("at least one Owner");
   });
@@ -65,7 +65,7 @@ describe("roles and permissions", () => {
     const changeTheirs = await callTool("set_role_permissions", { roleId: bMember.id, permissions: [] }, a.ownerToken);
     expect(changeTheirs.isError).toBe(true);
     expect(text(changeTheirs)).toContain("No role with that ID");
-    const assignTheirs = await callTool("assign_member_role", { userId: b.member.userId, roleId: bMember.id }, a.ownerToken);
+    const assignTheirs = await callTool("assign_member_role", { email: b.member.email, roleId: bMember.id }, a.ownerToken);
     expect(assignTheirs.isError).toBe(true);
 
     // And B's Member role still has its permissions.

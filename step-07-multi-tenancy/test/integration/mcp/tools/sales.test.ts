@@ -55,7 +55,7 @@ describe("sales tools", () => {
     const member = await addMember(owner, "NoSales");
     const memberToken = await issueAccessToken(member, client, owner.organizationId);
     const role = await callTool("create_role", { name: "Directory", permissions: ["members:read"] }, ownerToken);
-    await callTool("assign_member_role", { userId: member.userId, roleId: role.structuredContent.id }, ownerToken);
+    await callTool("assign_member_role", { email: member.email, roleId: role.structuredContent.id }, ownerToken);
     for (const [name, args] of [["describe_schema", {}], ["answer_business_question", { question: "monthly_revenue" }], ["compare_designs", { comparison: "total_revenue" }]] as const) {
       const refused = await callTool(name, args, memberToken);
       expect(refused.isError, name).toBe(true);

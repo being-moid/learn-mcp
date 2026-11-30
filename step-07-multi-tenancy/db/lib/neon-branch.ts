@@ -29,7 +29,7 @@ export function parseArgs(argv: string[]): { flags: Map<string, string>; positio
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--status" || arg === "--all") flags.set(arg.slice(2), "true");
+    if (arg === "--status" || arg === "--all" || arg === "--apply") flags.set(arg.slice(2), "true");
     else if (arg.startsWith("--")) flags.set(arg.slice(2), argv[++i] ?? "");
     else positional.push(arg);
   }

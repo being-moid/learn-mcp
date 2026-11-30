@@ -10,7 +10,7 @@ import type { TenantDatabase } from "../src/infrastructure/persistence/neon/tena
 import { NotFoundError } from "../src/domain/errors";
 import { appDatabase, TEST_BRANCH } from "./app-database";
 
-// Runs the sales repository's real SQL against a Neon branch (step-06-dev
+// Runs the sales repository's real SQL against a Neon branch (step-07-dev
 // unless NEON_BRANCH says otherwise), as stockroom_app under row-level
 // security, the way the Worker runs it. Two throwaway companies are made for
 // the run: one with a copy of the demo sales, one with nothing. Both are

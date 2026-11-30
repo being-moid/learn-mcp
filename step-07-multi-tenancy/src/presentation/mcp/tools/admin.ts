@@ -4,8 +4,8 @@ import { defineTool, type Tool } from "../tool-kit";
 
 // Admin tools: members and roles of the caller's organization. Which
 // organization is never an argument: it is the one in the caller's token.
-// A user ID argument names a member *inside* that organization (from
-// list_company_members); anyone else is "not a member".
+// Members are named by email (step 07: no tool takes a company or user ID),
+// looked up inside that organization only; anyone else is "not a member".
 //
 // The rules (who may grant what, keeping an Owner, ...) live in RolesService;
 // these tools only translate between the model and the service.
@@ -18,7 +18,7 @@ const permissionList = z
 
 const roleOutput = z.object({ id: z.string(), name: z.string(), builtin: z.string().nullable(), permissions: z.array(z.string()) });
 const roleId = z.string().min(1).max(64).describe("The role's ID, from list_roles.");
-const userId = z.string().min(1).max(64).describe("The member's user ID, from list_company_members.");
+const memberEmail = z.string().trim().min(3).max(254).describe("The member's email address, as list_company_members shows it.");
 
 const describeRole = (r: { name: string; permissions: readonly string[] }) =>
   `${r.name}: ${r.permissions.length ? r.permissions.join(", ") : "no permissions"}`;
@@ -108,16 +108,16 @@ const assignMemberRoleTool = defineTool({
   requires: "roles:manage",
   title: "Give a member a role",
   description:
-    "Give a member of your organization one of its roles, replacing their current role. Get the user ID from list_company_members and the role ID from list_roles. Your organization always keeps at least one Owner, and only an Owner can make someone an Owner.",
-  input: z.object({ userId, roleId }),
-  output: z.object({ userId: z.string(), role: roleOutput }),
+    "Give a member of your organization one of its roles, replacing their current role. Name the member by email (from list_company_members) and the role by ID (from list_roles). Your organization always keeps at least one Owner, and only an Owner can make someone an Owner.",
+  input: z.object({ email: memberEmail, roleId }),
+  output: z.object({ email: z.string(), role: roleOutput }),
   // Destructive: it changes what someone can do, possibly removing access.
   hints: { readOnly: false, destructive: true, idempotent: true },
-  run: async ({ userId, roleId }, _ctx, { roles }) => {
-    const role = await roles.assign(userId, roleId);
+  run: async ({ email, roleId }, _ctx, { roles, members }) => {
+    const role = await roles.assign(await members.memberIdByEmail(email), roleId);
     return {
-      content: [{ type: "text", text: `Member ${userId} now has the role ${role.name}.` }],
-      structuredContent: { userId, role: { id: role.id, name: role.name, builtin: role.builtin, permissions: [...role.permissions] } },
+      content: [{ type: "text", text: `${email} now has the role ${role.name}.` }],
+      structuredContent: { email, role: { id: role.id, name: role.name, builtin: role.builtin, permissions: [...role.permissions] } },
     };
   },
 });
@@ -127,16 +127,16 @@ const removeMemberTool = defineTool({
   requires: "members:remove",
   title: "Remove someone from the organization",
   description:
-    "Remove a member from your organization. They lose access on their next request, in every connected app. Get the user ID from list_company_members. You can't remove yourself, only an Owner can remove an Owner, and the organization always keeps at least one Owner. Their notes are kept but no longer reachable by them.",
-  input: z.object({ userId }),
-  output: z.object({ userId: z.string(), removed: z.boolean() }),
+    "Remove a member from your organization. They lose access on their next request, in every connected app. Name them by email (from list_company_members). You can't remove yourself, only an Owner can remove an Owner, and the organization always keeps at least one Owner.",
+  input: z.object({ email: memberEmail }),
+  output: z.object({ email: z.string(), removed: z.boolean() }),
   // Destructive: it takes someone's access away.
   hints: { readOnly: false, destructive: true, idempotent: false },
-  run: async ({ userId }, _ctx, { roles }) => {
-    await roles.remove(userId);
+  run: async ({ email }, _ctx, { roles, members }) => {
+    await roles.remove(await members.memberIdByEmail(email));
     return {
-      content: [{ type: "text", text: `Removed member ${userId}. Their access ends on their next request.` }],
-      structuredContent: { userId, removed: true },
+      content: [{ type: "text", text: `Removed ${email}. Their access ends on their next request.` }],
+      structuredContent: { email, removed: true },
     };
   },
 });
