@@ -1,6 +1,6 @@
 # Step 05 notes: Relational databases and normal forms with Neon
 
-**Live MCP URL:** _TODO: https://learn-mcp-step-05.stockroom-mms.workers.dev/mcp, once deployed_
+**Live MCP URL:** https://learn-mcp-step-05.stockroom-mms.workers.dev/mcp
 
 The step 04 server, with its notes in Workers KV replaced by a sales database in Neon Postgres. Auth stays in D1: its own database for this step, `learn-mcp-auth-step-05`, started as a full copy of step 04's (same users, passwords, companies and roles), and copied on into Neon as read models through the outbox.
 
