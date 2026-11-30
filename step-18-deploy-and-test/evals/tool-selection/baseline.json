@@ -1,0 +1,4 @@
+{
+  "$comment": "The release gate (step 18): the pipeline runs npm run evals -- --gate against staging before a production deploy and blocks the release if the pass rate falls below minPassRate. Starts at 0.8; raise it to the first measured run's rate (minus a prompt or two for model variance) once that run is recorded in results/.",
+  "minPassRate": 0.8
+}
