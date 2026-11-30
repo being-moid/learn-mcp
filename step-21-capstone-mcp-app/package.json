@@ -17,7 +17,10 @@
     "rollback:production": "wrangler rollback",
     "versions:production": "wrangler deployments list",
     "db:seed": "node db/seed.ts",
-    "db:connect": "node db/connect.ts"
+    "db:connect": "node db/connect.ts",
+    "deploy:staging": "npm run build:widgets && wrangler deploy --env staging",
+    "db:migrate:d1:staging": "wrangler d1 migrations apply AUTH_DB --remote --env staging",
+    "e2e": "vitest run --config vitest.e2e.config.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.28",

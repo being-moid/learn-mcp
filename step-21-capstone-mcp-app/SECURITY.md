@@ -53,4 +53,3 @@ that proves each fix.
 
 - **Hyperdrive:** the Worker connects to Neon directly, because the free plan's Hyperdrive configs are in use. TLS is required (`sslmode=require`); moving to Hyperdrive adds pooling, not security.
 - **Sending orders to suppliers by email:** the Workflow marks an order sent and records the supplier's address. It doesn't email suppliers yet, so no message leaves the system on the model's or anyone's say-so.
-- **Staging:** it needs its own D1 (all 10 are in use; RELEASING.md).

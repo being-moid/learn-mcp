@@ -4,29 +4,27 @@
 
 | | dev | staging | production |
 | --- | --- | --- | --- |
-| Runs | `npm run dev` (wrangler dev) | `learn-mcp-step-21-staging` (planned, see below) | `learn-mcp-step-21` |
-| URL | http://localhost:8787/mcp | – | https://learn-mcp-step-21.stockroom-mms.workers.dev/mcp |
-| Sign-in (D1) | local | needs its own D1 | `learn-mcp-auth-step-21` |
-| Inventory (Neon project `stockroom-inventory`) | branch `dev` | branch `staging` (created and migrated) | branch `main` |
-| Auth secret | local store | its own, like step 18's | `BETTER_AUTH_SECRET_STEP_21` |
+| Runs | `npm run dev` (wrangler dev) | `learn-mcp-step-21-staging`, deployed by the pipeline only | `learn-mcp-step-21` |
+| URL | http://localhost:8787/mcp | https://learn-mcp-step-21-staging.stockroom-mms.workers.dev/mcp (after its first pipeline run) | https://learn-mcp-step-21.stockroom-mms.workers.dev/mcp |
+| Sign-in (D1) | local | `learn-mcp-auth-step-21-staging` | `learn-mcp-auth-step-21` |
+| Inventory (Neon project `stockroom-inventory`) | branch `dev` | branch `staging` (connected: `NEON_APP_URL` on the staging Worker) | branch `main` |
+| Auth secret | local store | `BETTER_AUTH_SECRET_STEP_21_STAGING` | `BETTER_AUTH_SECRET_STEP_21` |
 | Email | logged | logged | Resend (invitations only) |
 
-**Staging is waiting on a D1 database.** The free plan's 10 are all in use.
-The Neon `staging` branch already exists and is migrated. Once one D1 is
-freed (deleted with the owner's say-so):
-
-1. `npx wrangler d1 create learn-mcp-auth-step-21-staging`.
-2. Add `env.staging` to `wrangler.jsonc`, as in step 18: its own D1, KV, Workflow name, auth secret, `EMAIL_DELIVERY=log`.
-3. `node db/connect.ts --branch staging --env staging`.
-4. Add the staging job to the pipeline (step 18's `step-18-pipeline.yml` is the template).
-
-Until then, release to production straight from a reviewed merge, with the
-same checklist.
+Nothing is shared between staging and production: each has its own D1, KV,
+Durable Objects, Workflow, auth secret and Neon branch. Staging's D1 took
+the slot freed by deleting step 04's staging database (empty, with the
+owner's approval on 2026-12-01).
 
 ## The pipeline
 
-- **Now:** `.github/workflows/step-21-tests.yml` runs the type-check and every Workers-runtime test on each push and pull request touching the step. That covers the inventory tools, the purchase-order Workflow, the cross-tenant and security suites, and the eval set checked against `tools/list`.
-- **With staging:** step 18's pattern. A merge into `dev` deploys staging and runs the eval gate (`npm run evals -- --gate`, Anthropic key as a staging secret). A merge into `prod` waits for an approval, rolls out at 10% with a pinned smoke check, then goes to 100%, rolling back on failure.
+`.github/workflows/step-21-pipeline.yml`:
+
+- **Every push and pull request:** the type-check and every Workers-runtime test.
+- **Merge into `dev`:** migrates staging's D1, deploys staging, runs the end-to-end suite (`e2e/full.e2e.ts`: two companies, isolation, Staff/Manager rules, an order through the Workflow to delivery, a confirmed cancel), then the eval gate (`e2e/eval-gate.ts`, Anthropic key as a staging secret), then cleans up.
+- **Merge into `prod`:** waits for an approval and checks that the commit passed staging. Then it migrates D1, sends the new version 10% of traffic with a smoke check pinned to it (`e2e/smoke.e2e.ts`), then goes to 100% and checks again. Any failure rolls back.
+
+The production smoke check was run by hand on 2026-12-01 against the live Worker: 2 of 2 passed (sign-up, OAuth, roles, tools, a read from Neon `main`), and the cleanup left nothing behind.
 
 ## Release checklist
 
@@ -38,7 +36,7 @@ same checklist.
 - [ ] The eval set run against the server (`npm run evals`) is at or above `evals/baseline.json`.
 - [ ] For anything user-visible, the manual pass in `evals/results/manual.md` is done in claude.ai and ChatGPT.
 
-**Release:** `npm run deploy` (D1 migrations first: `npx wrangler d1 migrations apply AUTH_DB --remote`).
+**Release:** merge `dev` into `prod` and approve the production environment. By hand (emergencies only): `npx wrangler d1 migrations apply AUTH_DB --remote`, then `npm run deploy:production`. Never deploy staging by hand: only the pipeline does.
 
 **After (30 minutes, OBSERVABILITY.md):**
 

@@ -22,6 +22,8 @@
     "src/**/*.ts",
     "test/**/*.ts",
     "db/**/*.ts",
+    "e2e/**/*.ts",
+    "vitest.e2e.config.ts",
     "test-db/**/*.ts",
     "vitest.db.config.ts",
     "vitest.config.ts",

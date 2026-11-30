@@ -60,7 +60,45 @@
     "EMAIL_FROM_NOTIFICATIONS": "Stockroom Inventory <donotreply@moidshams.dev>",
     // Its D1 and outbox are its own, so this Worker relays them.
     "OUTBOX_RELAY": "on"
+  },
+  // ENVIRONMENTS (RELEASING.md): dev is `npm run dev` (local, Neon branch
+  // dev); production is the top level above (Neon branch main); staging is
+  // below, deployed as learn-mcp-step-21-staging by the pipeline only. Nothing
+  // is shared with production: its own D1, KV, Workflow, Durable Objects, auth
+  // secret and Neon branch (staging, connected by
+  // `node db/connect.ts --branch staging --env staging`). It never emails.
+  // Bindings aren't inherited by an environment, so each is listed again.
+  "env": {
+    "staging": {
+      "name": "learn-mcp-step-21-staging",
+      "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "5618f6c92e8641afa69df1bc2720ec4f" }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "NOTIFICATION_HUB", "class_name": "NotificationHub" },
+          { "name": "USER_STATE", "class_name": "UserState" }
+        ]
+      },
+      "workflows": [{ "name": "learn-mcp-step-21-staging-purchase-order", "binding": "PURCHASE_ORDER", "class_name": "PurchaseOrderWorkflow" }],
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "learn-mcp-auth-step-21-staging",
+          "database_id": "3b2ee7ec-ab8a-4e54-ba44-f8d12b471549",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "secrets_store_secrets": [
+        { "binding": "BETTER_AUTH_SECRET", "store_id": "c706247e536c41458c52b8fc2480dc73", "secret_name": "BETTER_AUTH_SECRET_STEP_21_STAGING" },
+        { "binding": "RESEND_API_KEY", "store_id": "c706247e536c41458c52b8fc2480dc73", "secret_name": "RESEND_API_KEY" }
+      ],
+      "vars": {
+        "PUBLIC_URL": "https://learn-mcp-step-21-staging.stockroom-mms.workers.dev",
+        "EMAIL_FROM_INVITATIONS": "Stockroom Inventory <verification@moidshams.dev>",
+        "EMAIL_FROM_NOTIFICATIONS": "Stockroom Inventory <donotreply@moidshams.dev>",
+        "OUTBOX_RELAY": "on",
+        // Staging never emails anyone: messages are logged (without links).
+        "EMAIL_DELIVERY": "log"
+      }
+    }
   }
-  // Staging (env.staging) comes with the pipeline: it needs its own D1, and
-  // the free plan's ten are in use (RELEASING.md says what to free).
 }
