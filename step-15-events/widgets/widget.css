@@ -1,0 +1,38 @@
+/* Shared widget styles. Colours, fonts and radii come from the host's own
+   CSS variables (set by useHostStyles), with plain fallbacks for hosts that
+   don't send them, so the widget matches Claude's or ChatGPT's theme, light
+   or dark, instead of fighting it. */
+:root {
+  color-scheme: light dark;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 14px;
+  color: var(--color-text-primary, CanvasText);
+  background: var(--color-background-primary, Canvas);
+}
+body { margin: 0; padding: 12px; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.muted { color: var(--color-text-secondary, GrayText); }
+.error { color: var(--color-text-danger, #b42318); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-tertiary, rgba(127,127,127,.25)); }
+th { font-weight: 600; color: var(--color-text-secondary, GrayText); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+button {
+  font: inherit; cursor: pointer; padding: 6px 12px;
+  border-radius: var(--border-radius-md, 6px);
+  border: 1px solid var(--color-border-secondary, rgba(127,127,127,.4));
+  background: var(--color-background-secondary, transparent);
+  color: inherit;
+}
+button.primary { background: var(--color-background-inverse, #222); color: var(--color-text-inverse, #fff); border-color: transparent; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--color-ring-primary, Highlight); outline-offset: 2px; }
+input, select {
+  font: inherit; padding: 5px 8px; color: inherit;
+  background: var(--color-background-primary, Canvas);
+  border: 1px solid var(--color-border-secondary, rgba(127,127,127,.4));
+  border-radius: var(--border-radius-sm, 4px);
+}
+.row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.bar { fill: var(--color-text-info, #2e6bd6); }
+.axis { fill: var(--color-text-secondary, GrayText); font-size: 11px; }
