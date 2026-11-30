@@ -104,7 +104,12 @@ export function selectOutboxRelay(): OutboxRelay {
     }),
     new NeonReadModelConsumer(selectReadModelTransaction()),
   ];
-  return new OutboxRelay(new D1OutboxStore(env.AUTH_DB), consumers);
+  // A Worker run may make at most 50 subrequests (each D1 call and each Neon
+  // fetch counts one), shared with the request it runs after. Every event
+  // costs a consumer about two (handling it, then saving its position), so
+  // 10 events per consumer per run keeps a backlog from hitting the limit;
+  // the relay runs every minute and after each change, so it still catches up.
+  return new OutboxRelay(new D1OutboxStore(env.AUTH_DB), consumers, { batchSize: 10 });
 }
 
 /**
