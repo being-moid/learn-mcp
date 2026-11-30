@@ -1,0 +1,167 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while graded.
+  "name": "learn-mcp-step-19",
+  "main": "src/index.ts",
+  // No nodejs_compat flag: Node.js compatibility is on by default from 2026-08-04.
+  "compatibility_date": "2026-11-27",
+  // Skill files (skills/**/*.md, step 10) are bundled into the Worker as text,
+  // so the skills ship with the code they describe.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  // Observability (step 17, OBSERVABILITY.md): Workers Logs keeps every
+  // console line (our JSON logs are indexed field by field) plus one
+  // invocation log per request; traces record every request with its binding
+  // calls and subrequests, plus our custom spans (tool, Neon, queue,
+  // Workflow). Sampling at 1 keeps everything: fine at this traffic, lower it
+  // once a day's logs pass the free allowance.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  },
+  // No Cron Trigger here: the account is at the Workers Free limit of 5 cron
+  // triggers (steps 04, 04-staging, 05, 06 and 07 hold them), and a deploy
+  // with a sixth fails. The outbox relay still runs after every POST
+  // (src/index.ts), which is how changes arrive. On Workers Paid, or once an
+  // earlier step is retired, put back:
+  //   "triggers": { "crons": ["* * * * *"] },
+  // Per-company cache (step 07): each company's settings, under keys that
+  // start with the company (tenantKey: org:<orgId>:settings), so two
+  // companies can never share an entry. Neon stays the source of truth.
+  // Created with: npx wrangler kv namespace create learn-mcp-step-19-tenant-cache
+  "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "20b8c2f942bf41ec9f196f22791403f6" }],
+  // The Worker reaches Neon through the Hyperdrive configs at the end of this file.
+  // Workers AI (step 08): embeddings for search by meaning, with
+  // @cf/baai/bge-m3 (1,024 numbers per text). Tests use a deterministic test
+  // embedder instead (EMBEDDER_FOR_TESTS in vitest.config.ts), so they need
+  // no network.
+  "ai": { "binding": "AI", "remote": true },
+  // One Durable Object that relays change notifications to every client
+  // holding a subscriptions/listen stream (see src/infrastructure/notifications/hub.ts).
+  "durable_objects": {
+    "bindings": [
+      { "name": "NOTIFICATION_HUB", "class_name": "NotificationHub" },
+      // One UserState object per signed-in user in each company (step 11):
+      // their draft order and their rate limit (src/infrastructure/state/user-state.ts).
+      { "name": "USER_STATE", "class_name": "UserState" }
+    ]
+  },
+  // A Durable Object class must be declared once in a migration before its
+  // first deploy. SQLite-backed is Cloudflare's default for new classes and
+  // is on the free plan.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["NotificationHub"] },
+    { "tag": "v2", "new_sqlite_classes": ["UserState"] }
+  ],
+  // The auth database: Better Auth's users, sessions and OAuth clients, plus
+  // our tenants, organization roles and outbox. D1 holds auth data only.
+  // Steps 11 to 19 SHARE step 10's (learn-mcp-auth-step-10): the free plan
+  // allows 10 D1 databases, and neither changes the auth schema, so their
+  // users are step 10's users. One outbox, so only one relay may read it, or an invitation
+  // email could go out twice: step 10's runs it (OUTBOX_RELAY below), and it
+  // also keeps the Neon read models, which step 11 shares too.
+  // Schema changes are SQL files in migrations/, applied with
+  //   npx wrangler d1 migrations apply AUTH_DB --local | --remote
+  // Step 10's D1 is a copy of step 09's, and so on
+  // back to step 04's, signing keys and OAuth secrets included, which Better
+  // Auth encrypts with this secret. So step 10 uses step 04's secret: with any
+  // other, the copied keys couldn't be decrypted.
+  // Better Auth's signing secret, from the account's Cloudflare Secrets Store
+  // (store and secret names are not secrets; the value never appears here).
+  "secrets_store_secrets": [
+    {
+      "binding": "BETTER_AUTH_SECRET",
+      "store_id": "c706247e536c41458c52b8fc2480dc73",
+      "secret_name": "BETTER_AUTH_SECRET_STEP_04"
+    },
+    // Resend's API key, for verification and invitation emails.
+    {
+      "binding": "RESEND_API_KEY",
+      "store_id": "c706247e536c41458c52b8fc2480dc73",
+      "secret_name": "RESEND_API_KEY"
+    }
+  ],
+  // Who emails come from, by kind. The domain (moidshams.dev) must be
+  // verified in Resend, or Resend refuses to send from these addresses.
+  "vars": {
+    // This server's public address, for links in emails sent by the outbox
+    // relay (it runs on a schedule, with no request to read the address from).
+    "PUBLIC_URL": "https://learn-mcp-step-19.stockroom-mms.workers.dev",
+    "EMAIL_FROM_INVITATIONS": "Stockroom <verification@moidshams.dev>",
+    "EMAIL_FROM_NOTIFICATIONS": "Stockroom <donotreply@moidshams.dev>",
+    // Step 10's Worker relays the shared outbox; this one doesn't.
+    "OUTBOX_RELAY": "off"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-auth-step-10",
+      "database_id": "c9531f18-a41f-401f-9f8a-ae9f7dae0899",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The business database: Neon's step-08 branch, SHARED with steps 08 to 19, through Cloudflare
+  // Hyperdrive, which keeps a pool of open Postgres connections near Neon so
+  // each tool call borrows one instead of opening its own (a TLS and auth
+  // round trip every time). One config per database role, made by
+  // db/connect-hyperdrive.ts, both with query caching off:
+  //   HYPERDRIVE            stockroom_app: the tools, under row-level security
+  //   HYPERDRIVE_PROJECTOR  stockroom_projector: the outbox relay's read models
+  // The free plans allow only 10 Neon branches and 10 Hyperdrive configs,
+  // so steps 09 to 19 use step 08's branch and configs rather than copies.
+  // Step 10's one schema change (company_playbook, Neon migration 0012) is a
+  // new table only, applied to that shared branch: steps 08 and 09 ignore it.
+  // Locally, `wrangler dev` connects straight to the step-08-dev branch: set
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (and ..._PROJECTOR)
+  // in your shell (see .dev.vars.example).
+  // Bulk order imports (step 12). bulk_import_orders sends batches of rows to
+  // order-imports, and this Worker's queue() handler (src/index.ts) consumes
+  // them:
+  //   max_batch_size 5      up to 5 messages (of 50 rows each) per call
+  //   max_batch_timeout 5   or whatever has arrived after 5 seconds
+  //   max_retries 3         a message that keeps failing is retried 3 times,
+  //   dead_letter_queue     then moved to order-imports-dlq to be looked at
+  //                         rather than lost
+  // Created with: npx wrangler queues create learn-mcp-step-19-order-imports
+  //          and: npx wrangler queues create learn-mcp-step-19-order-imports-dlq
+  "queues": {
+    "producers": [
+      { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-19-order-imports" },
+      // Events (step 15): create_order publishes here and returns at once; the
+      // consumer records the event and delivers it to webhook subscribers.
+      { "binding": "EVENTS", "queue": "learn-mcp-step-19-events" }
+    ],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-19-order-imports",
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-19-order-imports-dlq"
+      },
+      {
+        "queue": "learn-mcp-step-19-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 2,
+        "max_retries": 5,
+        "dead_letter_queue": "learn-mcp-step-19-events-dlq"
+      }
+    ]
+  },
+  // The sales-report Workflow (step 13): durable steps that read a year of
+  // orders in pages, save the report, wait for an admin's approval and
+  // publish. Part of this Worker, so the MCP tools start and track it.
+  "workflows": [{ "name": "learn-mcp-step-19-sales-report", "binding": "SALES_REPORT", "class_name": "SalesReportWorkflow" }],
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "329e206de7a24601946431178bc3b8bf" },
+    { "binding": "HYPERDRIVE_PROJECTOR", "id": "f800ae39516f44cba708cf5c9e7848b5" },
+    // The enterprise tier (TENANCY.md): one company's own Neon database,
+    // stockroom_enterprise, as stockroom_app. The tenant router picks it for
+    // companies whose organization_database row says so.
+    { "binding": "HYPERDRIVE_ENTERPRISE", "id": "9b1b8ebb76564e81902e4e5a7312c19a" }
+  ]
+  // No staging environment here: step 18 owns the staging Worker, its
+  // resources and the pipeline (RELEASING.md there). The free plans have one
+  // D1 database and no Neon branch or Hyperdrive config left, so step 19 is a
+  // production Worker only, like steps 11 to 17.
+}
