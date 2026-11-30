@@ -1,0 +1,88 @@
+// Gives the two login roles (Neon migration 0007) a password and points a
+// Hyperdrive config at the branch as each of them:
+//
+//   learn-mcp-step-06-app        stockroom_app        the tools (binding HYPERDRIVE)
+//   learn-mcp-step-06-projector  stockroom_projector  the read models (binding HYPERDRIVE_PROJECTOR)
+//
+//   npm run db:connect-hyperdrive -- --branch step-06
+//
+// Each run makes new passwords, sets them in Postgres and gives them to
+// Hyperdrive in the same breath, so this is also how to rotate them. They're
+// random, live only in this process's memory and in Hyperdrive, and are never
+// printed: nobody needs to know them.
+//
+// Both configs:
+//   * use the branch's direct host, not Neon's pooler: Hyperdrive is the pool,
+//     and a pool in front of a pool only adds a hop;
+//   * have query caching off. Hyperdrive's cache keys on the SQL text and its
+//     parameters. Our tenant comes from set_config in the same transaction,
+//     which the cache doesn't see, so a cached answer for one company could be
+//     handed to another.
+//
+// Plain TypeScript run directly by Node (type stripping).
+
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { connectToBranch, fail, parseArgs } from "./lib/neon-branch.ts";
+
+const NEON_PROJECT_ID = "plain-sunset-81517557";
+const CONFIGS = [
+  { name: "learn-mcp-step-06-app", role: "stockroom_app" },
+  { name: "learn-mcp-step-06-projector", role: "stockroom_projector" },
+];
+
+const { flags } = parseArgs(process.argv.slice(2));
+const branch = flags.get("branch");
+if (branch !== "step-06") fail("Hyperdrive serves the deployed Worker, so it points at step 06's production branch: --branch step-06.");
+
+function wrangler(args: string[]): string {
+  return execFileSync("npx", ["--no-install", "wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+}
+
+// The owner's connection string gives the branch's direct host and database.
+const ownerUrl = new URL(
+  execFileSync("npx", ["--no-install", "neonctl", "connection-string", branch, "--project-id", NEON_PROJECT_ID, "--database-name", "neondb", "--role-name", "neondb_owner"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+  }).trim(),
+);
+
+// Existing configs by name, so a second run updates rather than duplicates.
+const existing = new Map<string, string>();
+for (const line of wrangler(["hyperdrive", "list"]).split("\n")) {
+  const match = line.match(/([0-9a-f]{32})\s*│\s*(learn-mcp-step-06-[a-z]+)\b/);
+  if (match) existing.set(match[2], match[1]);
+}
+
+const client = await connectToBranch(branch);
+try {
+  for (const { name, role } of CONFIGS) {
+    // 32 characters from 24 random bytes: far more than the 60 bits of
+    // entropy Neon requires for passwords set with SQL.
+    const password = randomBytes(24).toString("base64url");
+    // ALTER ROLE can't take parameters, so format() quotes the name (%I) and
+    // the password (%L) safely, and the result is run as is.
+    const [{ statement }] = (await client.query("SELECT format('ALTER ROLE %I LOGIN PASSWORD %L', $1::text, $2::text) AS statement", [role, password])).rows as Array<{ statement: string }>;
+    await client.query(statement);
+
+    const url = new URL(ownerUrl.toString());
+    url.username = role;
+    url.password = password;
+    url.search = "";
+    const id = existing.get(name);
+    if (id) {
+      wrangler(["hyperdrive", "update", id, "--connection-string", url.toString(), "--caching-disabled"]);
+      console.log(`${name}: updated (${id}), new password for ${role}`);
+    } else {
+      const out = wrangler(["hyperdrive", "create", name, "--connection-string", url.toString(), "--sslmode", "require", "--caching-disabled"]);
+      const created = out.match(/"id":\s*"([0-9a-f]{32})"/)?.[1] ?? out.match(/\b([0-9a-f]{32})\b/)?.[1];
+      console.log(`${name}: created${created ? ` (${created})` : ""} for ${role}`);
+    }
+  }
+} catch (err) {
+  // Never echo the command: it holds a connection string.
+  fail(`Stopped: ${err instanceof Error ? err.message.split("\n")[0].replace(/postgres(ql)?:\/\/\S+/g, "<connection string>") : String(err)}`);
+} finally {
+  await client.end();
+}
+console.log("Put the IDs in wrangler.jsonc (hyperdrive bindings HYPERDRIVE and HYPERDRIVE_PROJECTOR).");
