@@ -1,0 +1,64 @@
+/* Shared widget styles. Colours, fonts and radii come from the host's own
+   CSS variables (set by useHostStyles), with plain fallbacks for hosts that
+   don't send them, so the widget matches Claude's or ChatGPT's theme, light
+   or dark, instead of fighting it. */
+:root {
+  color-scheme: light dark;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 14px;
+  color: var(--color-text-primary, CanvasText);
+}
+/* Transparent, so the host's own background shows (directory review, step 20). */
+html, body { background: transparent; }
+body { margin: 0; padding: 12px; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.muted { color: var(--color-text-secondary, GrayText); }
+.error { color: var(--color-text-danger, #b42318); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-tertiary, rgba(127,127,127,.25)); }
+th { font-weight: 600; color: var(--color-text-secondary, GrayText); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+button {
+  /* 44px tall at least: the directories' minimum touch target (step 20). */
+  font: inherit; cursor: pointer; padding: 6px 12px; min-height: 44px;
+  border-radius: var(--border-radius-md, 6px);
+  border: 1px solid var(--color-border-secondary, rgba(127,127,127,.4));
+  background: var(--color-background-secondary, transparent);
+  color: inherit;
+}
+button.primary { background: var(--color-background-inverse, #222); color: var(--color-text-inverse, #fff); border-color: transparent; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--color-ring-primary, Highlight); outline-offset: 2px; }
+input, select {
+  font: inherit; padding: 5px 8px; color: inherit;
+  background: var(--color-background-primary, Canvas);
+  border: 1px solid var(--color-border-secondary, rgba(127,127,127,.4));
+  border-radius: var(--border-radius-sm, 4px);
+}
+.row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.bar { fill: var(--color-text-info, #2e6bd6); }
+.axis { fill: var(--color-text-secondary, GrayText); font-size: 11px; }
+/* The widget library (lib.tsx, step 19). */
+.sr-only { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0 0 12px; }
+.kpi {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-tertiary, rgba(127,127,127,.25));
+  border-radius: var(--border-radius-md, 6px);
+  background: var(--color-background-secondary, transparent);
+}
+.kpi-label { color: var(--color-text-secondary, GrayText); font-size: 12px; }
+.kpi-value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0; }
+.kpi-change { font-size: 12px; }
+.kpi-change.up { color: var(--color-text-success, #1a7f37); }
+.kpi-change.down { color: var(--color-text-danger, #b42318); }
+.section { margin: 14px 0 0; }
+.section-head { justify-content: space-between; margin: 0 0 6px; }
+.section-head h2 { margin: 0; }
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field-label { font-size: 12px; color: var(--color-text-secondary, GrayText); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 16px; }
+/* plan-usage (step 20) */
+.meter { margin: 8px 0; }
+.track { fill: var(--color-border-tertiary, rgba(127,127,127,.25)); }
+.bar.warn { fill: var(--color-text-warning, #b54708); }

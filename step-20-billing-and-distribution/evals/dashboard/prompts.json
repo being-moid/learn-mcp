@@ -1,0 +1,25 @@
+{
+  "$comment": "Dashboard evals (step 19): 20 things a sales manager or staff member would ask for, each with the tool the model should call first and the widget the host should then show. Same format and grading as evals/tool-selection (grade.ts). Checked against tools/list on every npm test (test/evals/), and run against a real model with npm run evals -- --set dashboard. DASHBOARD.md maps the intents behind them.",
+  "prompts": [
+    { "id": "dashboard", "persona": "manager", "prompt": "Give me my sales dashboard.", "expect": { "tool": "show_sales_dashboard", "widget": "sales-dashboard" } },
+    { "id": "morning", "persona": "manager", "prompt": "Where do things stand this morning?", "expect": { "tool": "show_sales_dashboard", "acceptable": ["get_sales_kpis"], "widget": "sales-dashboard" } },
+    { "id": "everything", "persona": "manager", "prompt": "Show me everything at once: the numbers, recent orders, my imports and the reports.", "expect": { "tool": "show_sales_dashboard", "widget": "sales-dashboard" } },
+    { "id": "kpis-month", "persona": "manager", "prompt": "How are sales doing this month?", "expect": { "tool": "get_sales_kpis", "acceptable": ["show_sales_dashboard"], "widget": "kpi-cards" } },
+    { "id": "kpis-compare", "persona": "manager", "prompt": "How did October 2026 compare with the month before?", "expect": { "tool": "get_sales_kpis", "args": { "month": "2026-10" }, "widget": "kpi-cards" } },
+    { "id": "kpis-aov", "persona": "manager", "prompt": "What's our average order value this month, and is it going up?", "expect": { "tool": "get_sales_kpis", "acceptable": ["answer_business_question"], "widget": "kpi-cards" } },
+    { "id": "kpis-ytd", "persona": "manager", "prompt": "How much have we sold so far this year?", "expect": { "tool": "get_sales_kpis", "acceptable": ["get_sales_summary"], "widget": "kpi-cards" } },
+    { "id": "review", "persona": "manager", "prompt": "Do the monthly sales review for November 2026.", "expect": { "tool": "get_sales_kpis", "acceptable": ["get_sales_summary"], "widget": "kpi-cards" } },
+    { "id": "chart-months", "persona": "manager", "prompt": "Chart revenue month by month for the last year.", "expect": { "tool": "get_sales_summary", "args": { "group_by": "month" }, "widget": "sales-chart" } },
+    { "id": "chart-products", "persona": "manager", "prompt": "Which products sell best? Show me a chart.", "expect": { "tool": "get_sales_summary", "args": { "group_by": "product" }, "widget": "sales-chart" } },
+    { "id": "chart-customers", "persona": "manager", "prompt": "Revenue by customer this year, as a chart.", "expect": { "tool": "get_sales_summary", "args": { "group_by": "customer" }, "widget": "sales-chart" } },
+    { "id": "orders-week", "persona": "staff", "prompt": "Show me the orders from the last seven days.", "expect": { "tool": "list_orders", "widget": "orders-table" } },
+    { "id": "order-form", "persona": "staff", "prompt": "I need to put in an order for Green Grocer.", "expect": { "tool": "open_order_form", "args": { "customer": "green grocer" }, "widget": "order-form" } },
+    { "id": "draft", "persona": "staff", "prompt": "What's on my draft order?", "expect": { "tool": "view_draft", "widget": "records-table" } },
+    { "id": "import", "persona": "staff", "prompt": "How is my import imp_abc12345 doing?", "expect": { "tool": "get_import_status", "args": { "import_id": "imp_abc12345" }, "widget": "records-table" } },
+    { "id": "report-status", "persona": "manager", "prompt": "Is report rep_abc12345 ready yet?", "expect": { "tool": "get_report_status", "args": { "report_id": "rep_abc12345" }, "widget": "report" } },
+    { "id": "report-run", "persona": "manager", "prompt": "Run a sales report for January to June 2026.", "expect": { "tool": "generate_sales_report", "args": { "from_month": "2026-01", "to_month": "2026-06" }, "widget": "task-status" } },
+    { "id": "quiet-customers", "persona": "manager", "prompt": "Which customers have gone quiet on us?", "expect": { "tool": "answer_business_question", "args": { "question": "inactive_customers" }, "widget": "records-table" } },
+    { "id": "largest-orders", "persona": "manager", "prompt": "What are our biggest orders?", "expect": { "tool": "answer_business_question", "args": { "question": "largest_orders" }, "widget": "records-table" } },
+    { "id": "new-orders", "persona": "manager", "prompt": "Any new orders just come in?", "expect": { "tool": "list_recent_events", "acceptable": ["list_orders"], "widget": "records-table" } }
+  ]
+}

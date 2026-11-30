@@ -1,0 +1,11 @@
+{
+  "$comment": "Billing evals (step 20): what people say about plans, limits and upgrading, with the tool the model should call first and its widget. Same format and grading as evals/tool-selection. Checked against tools/list on every npm test, and run with npm run evals -- --set billing. The model must never ask for card details: upgrade_plan opens Stripe's own page.",
+  "prompts": [
+    { "id": "my-plan", "persona": "manager", "prompt": "What plan are we on, and how much of it have we used this month?", "expect": { "tool": "get_my_plan", "widget": "plan-usage" } },
+    { "id": "limits", "persona": "staff", "prompt": "How many sales reports can we run a month?", "expect": { "tool": "get_my_plan", "widget": "plan-usage" } },
+    { "id": "refused", "persona": "staff", "prompt": "It says we've hit a limit. What does that mean for us?", "expect": { "tool": "get_my_plan", "widget": "plan-usage" } },
+    { "id": "compare", "persona": "manager", "prompt": "What would the Team plan give us over what we have now, and what does it cost?", "expect": { "tool": "get_my_plan", "widget": "plan-usage" } },
+    { "id": "upgrade-pro", "persona": "manager", "prompt": "Upgrade us to Pro.", "expect": { "tool": "upgrade_plan", "acceptable": ["get_my_plan"], "args": { "plan": "pro" } } },
+    { "id": "upgrade-team", "persona": "manager", "prompt": "We need more imports. Move the company to the Team plan.", "expect": { "tool": "upgrade_plan", "acceptable": ["get_my_plan"], "args": { "plan": "team" } } }
+  ]
+}
