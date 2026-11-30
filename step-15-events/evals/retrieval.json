@@ -1,0 +1,17 @@
+{
+  "description": "Retrieval question set for search_sales_policy (step 08). Each question belongs to one company's policy set and expects one rule (document and line) in the top three, or an abstention. Run: npm run eval:retrieval (real model) or npm test (test embedder, in CI).",
+  "questions": [
+    { "set": "standard", "question": "How much off the list price can I give a customer without asking anyone?", "expect": { "document": "discounts", "line": 1 } },
+    { "set": "standard", "question": "Who has to sign off on a 20% discount?", "expect": { "document": "discounts", "line": 2 } },
+    { "set": "standard", "question": "How long does a customer have to send back an unopened box?", "expect": { "document": "returns", "line": 1 } },
+    { "set": "standard", "question": "When is payment due for customers who buy on account?", "expect": { "document": "credit-terms", "line": 2 } },
+    { "set": "standard", "question": "What happens when a customer's invoice is three weeks overdue?", "expect": { "document": "credit-terms", "line": 4 } },
+    { "set": "standard", "question": "What time does the warehouse open on Saturdays?", "expect": "abstain" },
+    { "set": "strict", "question": "What is the biggest discount I can give without approval?", "expect": { "document": "discounts", "line": 1 } },
+    { "set": "strict", "question": "Is there a fee when a customer returns goods?", "expect": { "document": "returns", "line": 4 } },
+    { "set": "strict", "question": "How many orders does a new customer pay for upfront?", "expect": { "document": "credit-terms", "line": 1 } },
+    { "set": "strict", "question": "What is the credit limit on an account?", "expect": { "document": "credit-terms", "line": 3 } },
+    { "set": "strict", "question": "Can a customer send back orange juice after delivery?", "expect": { "document": "returns", "line": 3 } },
+    { "set": "strict", "question": "Do we offer free delivery to rural areas?", "expect": "abstain" }
+  ]
+}
