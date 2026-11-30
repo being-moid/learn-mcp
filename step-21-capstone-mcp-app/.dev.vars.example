@@ -1,0 +1,17 @@
+# Local settings for `npm run dev` (wrangler dev), Stockroom Inventory (step 21).
+# Copy to .dev.vars, which git ignores. Never put real secrets in this file.
+#
+# Secrets in the Cloudflare Secrets Store (BETTER_AUTH_SECRET_STEP_21,
+# RESEND_API_KEY) are read from the local store by wrangler dev; create them
+# once with: npx wrangler secrets-store secret create <store-id> --name ... --scopes workers
+
+# Log emails instead of sending them while developing.
+EMAIL_DELIVERY=log
+
+# Links in emails point at the local dev server.
+PUBLIC_URL=http://localhost:8787
+
+# The inventory database for local development: stockroom_app on the Neon
+# project's dev branch. Get a string with a password you set yourself, or run
+# `node db/connect.ts --branch dev` against a dev Worker. Never commit it.
+# NEON_APP_URL=postgresql://stockroom_app:<password>@<host>/neondb?sslmode=require

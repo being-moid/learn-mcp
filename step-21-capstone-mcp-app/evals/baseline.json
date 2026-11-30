@@ -1,0 +1,4 @@
+{
+  "$comment": "The release gate for Stockroom Inventory: npm run evals -- --gate fails below this pass rate. Starts at 0.8; raise it to the first measured run's rate (less a prompt or two for model variance) once that run is in results/.",
+  "minPassRate": 0.8
+}

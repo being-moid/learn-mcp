@@ -1,0 +1,104 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Stockroom Inventory (step 21 capstone): its own Worker, D1, KV and Neon
+  // project, so it runs beside the sales server (steps 01 to 20).
+  "name": "learn-mcp-step-21",
+  "main": "src/index.ts",
+  // Served on workers.dev (the Worker was first created by `wrangler secret put`, which leaves it off).
+  "workers_dev": true,
+  // No nodejs_compat flag: Node.js compatibility is on by default from 2026-08-04.
+  "compatibility_date": "2026-11-30",
+  // Markdown files are bundled as text (the privacy and terms pages).
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  // Workers Logs with invocation logs, and traces with our custom spans
+  // (tool calls, Neon transactions, Workflow calls), as in step 17.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  },
+  // Per-company settings cache: org:<orgId>:settings (tenantKey).
+  "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "298b065661814204a12cb395545dd828" }],
+  "durable_objects": {
+    "bindings": [
+      // Change notifications for clients holding a subscriptions/listen stream.
+      { "name": "NOTIFICATION_HUB", "class_name": "NotificationHub" },
+      // One UserState per user per company, org:<orgId>:user:<userId>: their
+      // purchase-order draft and rate limits (extra 1).
+      { "name": "USER_STATE", "class_name": "UserState" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["NotificationHub"] },
+    { "tag": "v2", "new_sqlite_classes": ["UserState"] }
+  ],
+  // One run per purchase order: approval, sending, delivery, reminders (extra 2).
+  "workflows": [{ "name": "learn-mcp-step-21-purchase-order", "binding": "PURCHASE_ORDER", "class_name": "PurchaseOrderWorkflow" }],
+  // Sign-in: Better Auth's accounts, sessions, OAuth clients, companies and
+  // roles, plus the outbox. D1 holds auth data only; inventory is in Neon.
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-auth-step-21",
+      "database_id": "685194f7-432d-4753-a186-3a4e5f084e8e",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // From the account's Secrets Store (names only here, never values).
+  "secrets_store_secrets": [
+    { "binding": "BETTER_AUTH_SECRET", "store_id": "c706247e536c41458c52b8fc2480dc73", "secret_name": "BETTER_AUTH_SECRET_STEP_21" },
+    { "binding": "RESEND_API_KEY", "store_id": "c706247e536c41458c52b8fc2480dc73", "secret_name": "RESEND_API_KEY" }
+  ],
+  // The inventory database's connection string is a Wrangler secret,
+  // NEON_APP_URL (stockroom_app on the Neon project stockroom-inventory),
+  // set by `node db/connect.ts --branch main` and never printed. The free
+  // plan's Hyperdrive configs are all in use, so the Worker connects directly
+  // (DESIGN.md).
+  "vars": {
+    "PUBLIC_URL": "https://learn-mcp-step-21.stockroom-mms.workers.dev",
+    "EMAIL_FROM_INVITATIONS": "Stockroom Inventory <verification@moidshams.dev>",
+    "EMAIL_FROM_NOTIFICATIONS": "Stockroom Inventory <donotreply@moidshams.dev>",
+    // Its D1 and outbox are its own, so this Worker relays them.
+    "OUTBOX_RELAY": "on"
+  },
+  // ENVIRONMENTS (RELEASING.md): dev is `npm run dev` (local, Neon branch
+  // dev); production is the top level above (Neon branch main); staging is
+  // below, deployed as learn-mcp-step-21-staging by the pipeline only. Nothing
+  // is shared with production: its own D1, KV, Workflow, Durable Objects, auth
+  // secret and Neon branch (staging, connected by
+  // `node db/connect.ts --branch staging --env staging`). It never emails.
+  // Bindings aren't inherited by an environment, so each is listed again.
+  "env": {
+    "staging": {
+      "name": "learn-mcp-step-21-staging",
+      "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "5618f6c92e8641afa69df1bc2720ec4f" }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "NOTIFICATION_HUB", "class_name": "NotificationHub" },
+          { "name": "USER_STATE", "class_name": "UserState" }
+        ]
+      },
+      "workflows": [{ "name": "learn-mcp-step-21-staging-purchase-order", "binding": "PURCHASE_ORDER", "class_name": "PurchaseOrderWorkflow" }],
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "learn-mcp-auth-step-21-staging",
+          "database_id": "3b2ee7ec-ab8a-4e54-ba44-f8d12b471549",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "secrets_store_secrets": [
+        { "binding": "BETTER_AUTH_SECRET", "store_id": "c706247e536c41458c52b8fc2480dc73", "secret_name": "BETTER_AUTH_SECRET_STEP_21_STAGING" },
+        { "binding": "RESEND_API_KEY", "store_id": "c706247e536c41458c52b8fc2480dc73", "secret_name": "RESEND_API_KEY" }
+      ],
+      "vars": {
+        "PUBLIC_URL": "https://learn-mcp-step-21-staging.stockroom-mms.workers.dev",
+        "EMAIL_FROM_INVITATIONS": "Stockroom Inventory <verification@moidshams.dev>",
+        "EMAIL_FROM_NOTIFICATIONS": "Stockroom Inventory <donotreply@moidshams.dev>",
+        "OUTBOX_RELAY": "on",
+        // Staging never emails anyone: messages are logged (without links).
+        "EMAIL_DELIVERY": "log"
+      }
+    }
+  }
+}

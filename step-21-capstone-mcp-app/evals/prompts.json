@@ -1,0 +1,30 @@
+{
+  "$comment": "Stockroom Inventory evals (step 21): 25 things stockroom staff and managers say, each with the tool the model should call first, the arguments that must be there (strings match case-insensitively as a substring) and the screen the host should then show. acceptable lists other first tools that are also right. writes: true changes data in the eval company when run live (npm run evals -- --read-only skips them). Checked against tools/list on every npm test (test/evals/evals.test.ts); run against a real model with npm run evals; run by hand in claude.ai, Claude Desktop and ChatGPT with results/manual.md.",
+  "prompts": [
+    { "id": "overview", "persona": "manager", "prompt": "How's the stockroom looking this morning?", "expect": { "tool": "inventory_dashboard", "widget": "inventory-dashboard" } },
+    { "id": "dashboard", "persona": "manager", "prompt": "Show me the inventory dashboard.", "expect": { "tool": "inventory_dashboard", "widget": "inventory-dashboard" } },
+    { "id": "low", "persona": "staff", "prompt": "What's running low?", "expect": { "tool": "list_stock", "acceptable": ["inventory_dashboard", "open_reorder_form"], "args": { "low_only": true }, "widget": "stock-table" } },
+    { "id": "all-stock", "persona": "staff", "prompt": "Show me all our stock levels.", "expect": { "tool": "list_stock", "widget": "stock-table" } },
+    { "id": "how-much", "persona": "staff", "prompt": "How much basmati rice do we have?", "expect": { "tool": "list_stock", "acceptable": ["get_product"], "args": { "search": "rice" }, "widget": "stock-table" } },
+    { "id": "supplier-stock", "persona": "manager", "prompt": "Which of the Valley Grains products are low?", "expect": { "tool": "list_stock", "acceptable": ["open_reorder_form"], "args": { "supplier": "valley grains" }, "widget": "stock-table" } },
+    { "id": "history", "persona": "manager", "prompt": "What's happened with OIL-1L lately? Who moved it?", "expect": { "tool": "get_product", "args": { "sku": "oil-1l" } } },
+    { "id": "sale", "persona": "staff", "prompt": "We just sold 3 bags of RICE-5KG.", "writes": true, "expect": { "tool": "record_stock_movement", "args": { "sku": "rice-5kg", "kind": "sale", "quantity": 3 } } },
+    { "id": "broken", "persona": "staff", "prompt": "Two bottles of OIL-1L broke on the shelf, take them off.", "writes": true, "expect": { "tool": "record_stock_movement", "args": { "sku": "oil-1l", "kind": "adjustment", "quantity": -2 } } },
+    { "id": "count", "persona": "staff", "prompt": "I've counted the tomatoes: there are exactly 110 tins of TOM-400.", "writes": true, "expect": { "tool": "record_stock_movement", "args": { "sku": "tom-400", "kind": "count", "quantity": 110 } } },
+    { "id": "reorder", "persona": "staff", "prompt": "Let's reorder whatever is low.", "expect": { "tool": "open_reorder_form", "acceptable": ["list_stock"], "widget": "reorder-form" } },
+    { "id": "reorder-supplier", "persona": "staff", "prompt": "Open the reorder form for Andalus Foods.", "expect": { "tool": "open_reorder_form", "args": { "supplier": "andalus" }, "widget": "reorder-form" } },
+    { "id": "order-direct", "persona": "staff", "prompt": "Order 48 OIL-1L from Andalus Foods.", "writes": true, "expect": { "tool": "create_purchase_order", "args": { "supplier": "andalus foods" }, "widget": "po-card" } },
+    { "id": "draft-add", "persona": "staff", "prompt": "Start an order for me: put 6 OIL-1L on it, I'll add more as I walk the shelves.", "writes": true, "expect": { "tool": "add_to_po_draft", "args": { "sku": "oil-1l", "quantity": 6 }, "widget": "records-table" } },
+    { "id": "draft-change", "persona": "staff", "prompt": "Actually make the OIL-1L on my draft 12.", "writes": true, "expect": { "tool": "set_po_draft_quantity", "acceptable": ["view_po_draft"], "args": { "sku": "oil-1l", "quantity": 12 }, "widget": "records-table" } },
+    { "id": "draft-view", "persona": "staff", "prompt": "What's on my order draft so far?", "expect": { "tool": "view_po_draft", "widget": "records-table" } },
+    { "id": "draft-submit", "persona": "staff", "prompt": "My draft's ready, send it for approval.", "writes": true, "expect": { "tool": "submit_po_draft", "acceptable": ["view_po_draft"], "widget": "po-card" } },
+    { "id": "awaiting", "persona": "manager", "prompt": "Which purchase orders are waiting for my approval?", "expect": { "tool": "list_purchase_orders", "acceptable": ["inventory_dashboard"], "args": { "status": "submitted" } } },
+    { "id": "po-card", "persona": "manager", "prompt": "Show me purchase order PO-1001.", "expect": { "tool": "get_purchase_order", "args": { "po_number": "po-1001" }, "widget": "po-card" } },
+    { "id": "approve", "persona": "manager", "prompt": "Approve PO-1001.", "writes": true, "expect": { "tool": "approve_purchase_order", "acceptable": ["get_purchase_order"], "args": { "po_number": "po-1001" }, "widget": "po-card" } },
+    { "id": "reject", "persona": "manager", "prompt": "Reject PO-1002, we already have enough flour coming.", "writes": true, "expect": { "tool": "reject_purchase_order", "args": { "po_number": "po-1002", "reason": "flour" }, "widget": "po-card" } },
+    { "id": "delivery", "persona": "staff", "prompt": "The Andalus delivery for PO-1001 just arrived.", "writes": true, "expect": { "tool": "receive_purchase_order", "acceptable": ["get_purchase_order"], "args": { "po_number": "po-1001" }, "widget": "po-card" } },
+    { "id": "cancel", "persona": "manager", "prompt": "Cancel PO-1003, the supplier can't deliver.", "writes": true, "expect": { "tool": "cancel_purchase_order", "args": { "po_number": "po-1003" } } },
+    { "id": "suppliers", "persona": "manager", "prompt": "Who are our suppliers and how long do they take to deliver?", "expect": { "tool": "list_suppliers" } },
+    { "id": "reorder-point", "persona": "manager", "prompt": "Raise the reorder point for FLOUR-2KG to 25.", "writes": true, "expect": { "tool": "update_product", "args": { "sku": "flour-2kg", "reorder_point": 25 } } }
+  ]
+}

@@ -1,0 +1,19 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import type { Services } from "../../../composition";
+import type { Tool } from "../tool-kit";
+import { adminTools } from "./admin";
+import { companyTools } from "./company";
+import { draftTools } from "./drafts";
+import { inventoryTools } from "./inventory";
+
+/**
+ * Every tool Stockroom Inventory offers, one group per feature. All are
+ * listed for every caller; each one checks its declared permission against
+ * the caller's current role on every call and refuses with a clear message
+ * if it's missing.
+ */
+export const tools: Tool[] = [...inventoryTools, ...draftTools, ...companyTools, ...adminTools];
+
+export function registerTools(server: McpServer, services: Services): void {
+  for (const tool of tools) tool.register(server, services);
+}
