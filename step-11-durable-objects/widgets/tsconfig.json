@@ -1,0 +1,18 @@
+{
+  // The widgets run in the browser (the host's iframe), not in the Worker, so
+  // they're checked with the DOM's types and React's JSX, apart from the
+  // Worker's code (../tsconfig.json). esbuild bundles them (scripts/build-widgets.ts).
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["*.tsx"]
+}
