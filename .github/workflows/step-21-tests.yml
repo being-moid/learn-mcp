@@ -1,0 +1,40 @@
+# Step 21 (Stockroom Inventory, the capstone): build the screens, type-check
+# (Worker and widgets) and run every Workers-runtime test on each change: the
+# inventory tools over MCP (stock, purchasing, the draft, the purchase-order
+# Workflow end to end), the job's waits with a scripted step runner, auth and
+# roles, the cross-tenant suite, and the security suite (approvals,
+# confirmations, injection through supplier and order notes, validation,
+# audit, limits). No network and no secrets. The real SQL under row-level
+# security (npm run test:db, Neon project stockroom-inventory, branch dev)
+# needs a Neon login, so it's run by hand.
+name: step-21 tests
+
+on:
+  pull_request:
+    paths: ["step-21-capstone-mcp-app/**", ".github/workflows/step-21-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["step-21-capstone-mcp-app/**"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-21-capstone-mcp-app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - run: npm run build:widgets
+      - run: npx tsc -p .
+      - run: npx tsc -p widgets
+      - run: npm test
