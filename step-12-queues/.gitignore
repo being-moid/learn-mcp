@@ -1,0 +1,2 @@
+# Build output of scripts/build-widgets.ts
+src/presentation/mcp/widgets/generated.ts
