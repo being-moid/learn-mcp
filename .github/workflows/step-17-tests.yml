@@ -1,0 +1,39 @@
+# Step 17: build the widgets, type-check (Worker and widgets) and run every
+# Workers-runtime test on each change to the step: unit, integration over MCP,
+# the cross-tenant suite, security, the structured tool-call logs
+# (test/observability/), the retrieval question set with the deterministic
+# embedder, and the tool-selection eval set checked against tools/list
+# (test/evals/tool-selection.test.ts). No network and no secrets. The parts
+# that cost money or need logins run by hand: npm run evals (Claude API, MCP
+# connector), npm run eval:retrieval (Workers AI) and npm run test:db (Neon).
+name: step-17 tests
+
+on:
+  pull_request:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["step-17-testing-and-observability/**"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-17-testing-and-observability
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      - run: npm run build:widgets
+      - run: npx tsc -p .
+      - run: npx tsc -p widgets
+      - run: npm test
