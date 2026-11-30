@@ -1,0 +1,104 @@
+{
+  "model": "@cf/baai/bge-m3",
+  "threshold": 0.55,
+  "found": "10/10",
+  "abstained": "2/2",
+  "rows": [
+    {
+      "question": "How much off the list price can I give a customer without asking anyone?",
+      "set": "standard",
+      "expected": "discounts:1",
+      "got": "discounts:1, discounts:2, discounts:5",
+      "ok": true,
+      "bestSimilarity": 0.847
+    },
+    {
+      "question": "Who has to sign off on a 20% discount?",
+      "set": "standard",
+      "expected": "discounts:2",
+      "got": "discounts:2, discounts:1",
+      "ok": true,
+      "bestSimilarity": 0.654
+    },
+    {
+      "question": "How long does a customer have to send back an unopened box?",
+      "set": "standard",
+      "expected": "returns:1",
+      "got": "returns:1, returns:2, credit-terms:4",
+      "ok": true,
+      "bestSimilarity": 0.732
+    },
+    {
+      "question": "When is payment due for customers who buy on account?",
+      "set": "standard",
+      "expected": "credit-terms:2",
+      "got": "credit-terms:2, credit-terms:1, credit-terms:4",
+      "ok": true,
+      "bestSimilarity": 0.75
+    },
+    {
+      "question": "What happens when a customer's invoice is three weeks overdue?",
+      "set": "standard",
+      "expected": "credit-terms:4",
+      "got": "credit-terms:2, credit-terms:4, credit-terms:1",
+      "ok": true,
+      "bestSimilarity": 0.736
+    },
+    {
+      "question": "What time does the warehouse open on Saturdays?",
+      "set": "standard",
+      "expected": "abstain",
+      "got": "abstain",
+      "ok": true,
+      "bestSimilarity": 0.538
+    },
+    {
+      "question": "What is the biggest discount I can give without approval?",
+      "set": "strict",
+      "expected": "discounts:1",
+      "got": "discounts:1, discounts:2, discounts:5",
+      "ok": true,
+      "bestSimilarity": 0.689
+    },
+    {
+      "question": "Is there a fee when a customer returns goods?",
+      "set": "strict",
+      "expected": "returns:4",
+      "got": "returns:4, returns:5, returns:1",
+      "ok": true,
+      "bestSimilarity": 0.709
+    },
+    {
+      "question": "How many orders does a new customer pay for upfront?",
+      "set": "strict",
+      "expected": "credit-terms:1",
+      "got": "credit-terms:1, credit-terms:2, credit-terms:3",
+      "ok": true,
+      "bestSimilarity": 0.851
+    },
+    {
+      "question": "What is the credit limit on an account?",
+      "set": "strict",
+      "expected": "credit-terms:3",
+      "got": "credit-terms:3",
+      "ok": true,
+      "bestSimilarity": 0.755
+    },
+    {
+      "question": "Can a customer send back orange juice after delivery?",
+      "set": "strict",
+      "expected": "returns:3",
+      "got": "returns:1, returns:3, returns:5",
+      "ok": true,
+      "bestSimilarity": 0.594
+    },
+    {
+      "question": "Do we offer free delivery to rural areas?",
+      "set": "strict",
+      "expected": "abstain",
+      "got": "abstain",
+      "ok": true,
+      "bestSimilarity": 0.517
+    }
+  ]
+}
