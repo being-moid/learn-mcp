@@ -9,11 +9,25 @@ describe("AccessService", () => {
   memberships.memberships.push(membership("u1", "o1", "owner"));
   const access = new AccessService(memberships);
 
-  it("allows a current member and returns their membership", async () => {
-    expect(await access.check({ kind: "user", userId: "u1", organizationId: "o1" })).toEqual({
+  it("allows a current member and resolves their tenant context once: company, user, role, tier", async () => {
+    expect(await access.check({ kind: "user", userId: "u1", organizationId: "o1" }, "req-1")).toEqual({
       allowed: true,
-      membership: membership("u1", "o1", "owner"),
+      tenant: {
+        orgId: "o1",
+        userId: "u1",
+        role: membership("u1", "o1", "owner").role,
+        tier: "shared",
+        database: "HYPERDRIVE",
+        requestId: "req-1",
+        membership: membership("u1", "o1", "owner"),
+      },
     });
+  });
+
+  it("takes the tier from the company's placement", async () => {
+    const dedicated = new AccessService(memberships, { placementOf: async () => ({ tier: "dedicated", database: "HYPERDRIVE_ENTERPRISE" }) });
+    const decision = await dedicated.check({ kind: "user", userId: "u1", organizationId: "o1" }, "req-2");
+    expect(decision.allowed && decision.tenant).toMatchObject({ tier: "dedicated", database: "HYPERDRIVE_ENTERPRISE" });
   });
 
   it("refuses a user who isn't a member of the organization in their token", async () => {

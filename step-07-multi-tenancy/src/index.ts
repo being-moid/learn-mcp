@@ -62,12 +62,15 @@ async function route(request: Request): Promise<Response> {
   const result = await auth.authenticate(request);
   if (!result.ok) return withCors(result.response, request);
 
-  const access = await selectAccessService().check(result.principal);
+  // The tenant context is resolved here, once per request (src/domain/tenant.ts).
+  // Cloudflare's ray ID names the request in Cloudflare's own logs too.
+  const requestId = request.headers.get("cf-ray") ?? crypto.randomUUID();
+  const access = await selectAccessService().check(result.principal, requestId);
   if (!access.allowed) return withCors(accessDenied(access.reason), request);
 
   // The caller also goes into the request context, for the notification bus
   // (the one piece the MCP SDK calls without passing the request along).
-  const caller = { principal: result.principal, membership: access.membership };
+  const caller = { principal: result.principal, tenant: access.tenant };
   const response = await runAsCaller(result.principal, () => mcpHandler.fetch(request, { authInfo: callerToAuthInfo(caller) }));
   return withCors(response, request);
 }

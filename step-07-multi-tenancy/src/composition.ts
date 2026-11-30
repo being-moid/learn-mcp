@@ -33,7 +33,9 @@ import type { SalesRepository } from "./domain/ports/persistence/sales-repositor
 import { FixedDatabaseStatusReader } from "./infrastructure/persistence/memory/fixed-database-status";
 import { FixedSalesRepository } from "./infrastructure/persistence/memory/fixed-sales-repository";
 import { projectorTransaction } from "./infrastructure/persistence/neon/projector-transaction";
-import { HyperdriveTenantDatabase } from "./infrastructure/persistence/neon/tenant-database";
+import { routeTenant, type TenantBindings } from "./infrastructure/persistence/neon/tenant-router";
+import { D1TenantPlacementReader } from "./infrastructure/persistence/d1/d1-tenant-placement-reader";
+import type { TenantContext } from "./domain/tenant";
 import { NeonReadModelConsumer, type TransactionFn } from "./infrastructure/readmodel/neon-readmodel-consumer";
 import { SqlSalesRepository } from "./infrastructure/persistence/neon/sql-sales-repository";
 import { NeonDatabaseStatusReader } from "./infrastructure/persistence/neon/neon-database-status";
@@ -140,7 +142,7 @@ export function selectInvitationSignUpService(): InvitationSignUpService {
 
 /** Decides, on every request, whether an authenticated caller is still a member. */
 export function selectAccessService(): AccessService {
-  return new AccessService(new D1MembershipReader(env.AUTH_DB));
+  return new AccessService(new D1MembershipReader(env.AUTH_DB), new D1TenantPlacementReader(env.AUTH_DB));
 }
 
 /**
@@ -156,24 +158,26 @@ export function selectEventBus(): ServerEventBus {
  * DATABASE_FOR_TESTS (in vitest.config.ts only) and get a fixed stand-in,
  * because the Workers-runtime tests can't reach a real database.
  */
-function selectBusinessDatabaseStatus(organizationId: string): BusinessDatabaseStatusReader {
+function selectBusinessDatabaseStatus(tenant: TenantContext): BusinessDatabaseStatusReader {
   const bindings = env as unknown as { DATABASE_FOR_TESTS?: string };
-  if (bindings.DATABASE_FOR_TESTS === "memory") return new FixedDatabaseStatusReader();
-  return new NeonDatabaseStatusReader(new HyperdriveTenantDatabase(env.HYPERDRIVE), organizationId);
+  if (bindings.DATABASE_FOR_TESTS === "memory") return new FixedDatabaseStatusReader(tenant.tier);
+  return new NeonDatabaseStatusReader(routeTenant(tenant, env as unknown as TenantBindings), tenant.orgId, tenant.tier);
 }
 
-/** The sales data, for one company only: the caller's, from their verified membership. */
-function selectSalesRepository(organizationId: string): SalesRepository {
+/** The sales data, for one company only: the caller's, in whichever database the router picks for it. */
+function selectSalesRepository(tenant: TenantContext): SalesRepository {
   const bindings = env as unknown as { DATABASE_FOR_TESTS?: string };
-  if (bindings.DATABASE_FOR_TESTS === "memory") return new FixedSalesRepository(organizationId);
+  if (bindings.DATABASE_FOR_TESTS === "memory") return new FixedSalesRepository(tenant.orgId);
   // Through Hyperdrive as stockroom_app, every call inside forTenant.
-  return new SqlSalesRepository(new HyperdriveTenantDatabase(env.HYPERDRIVE), organizationId);
+  return new SqlSalesRepository(routeTenant(tenant, env as unknown as TenantBindings), tenant.orgId);
 }
 
 /** Everything the presentation layer (tools, resources, prompts) may use, for one caller. */
 export interface Services {
   /** Who is calling and what their role allows, as checked on this request. */
   caller: Membership;
+  /** The request's tenant context (company, user, role, tier), resolved once. */
+  tenant: TenantContext;
   /** The business database's status (Neon). */
   businessDatabase: BusinessDatabaseStatusReader;
   /** The caller's company's sales and orders (Neon). */
@@ -183,16 +187,18 @@ export interface Services {
 }
 
 /**
- * Builds one request's services for the caller. Runs once per request (from
+ * Builds one request's services for the caller's tenant context. Runs once per request (from
  * the MCP handler's factory), so nothing request-shaped lives in module scope,
  * and every repository comes back already scoped to the caller's company.
  */
-export function buildServices(membership: Membership): Services {
+export function buildServices(tenant: TenantContext): Services {
+  const membership = tenant.membership;
   return {
     caller: membership,
-    businessDatabase: selectBusinessDatabaseStatus(membership.organizationId),
+    tenant,
+    businessDatabase: selectBusinessDatabaseStatus(tenant),
     // Built for the caller's organization only: it can't reach another's sales.
-    sales: new SalesService(selectSalesRepository(membership.organizationId), membership),
+    sales: new SalesService(selectSalesRepository(tenant), membership),
     // Built for the caller's organization only: it can't reach another's roles.
     roles: new RolesService(new D1RoleRepository(env.AUTH_DB, membership.organizationId), membership),
     members: new MembersService(

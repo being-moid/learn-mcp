@@ -1,6 +1,7 @@
 import { env, waitUntil } from "cloudflare:workers";
 import type { ServerEvent, ServerEventBus } from "@modelcontextprotocol/server";
 import type { Principal } from "../../domain/entities/principal";
+import { tenantObjectName } from "../../domain/tenant";
 import { currentCaller } from "../context/request-context";
 
 // The SDK's change-event seam, backed by the NotificationHub Durable Object
@@ -9,7 +10,8 @@ import { currentCaller } from "../context/request-context";
 //   - publish(event) inside whichever request changed something
 //     (via handler.notify.resourcesChanged()).
 
-// One hub per caller: org:<organizationId>:user:<userId>, so a change only
+// One hub per caller, named by the tenant helper (tenantObjectName):
+// org:<organizationId>:user:<userId>, so a change only
 // concerns the user who made it; colleagues aren't pinged, and other
 // organizations never are. (Step 05 has nothing that changes yet: the notes
 // that published here are gone, and the sales tools only read. The hub stays
@@ -18,7 +20,7 @@ import { currentCaller } from "../context/request-context";
 // tool input.
 export function hubName(principal: Principal): string | undefined {
   if (principal.kind !== "user") return undefined;
-  return `org:${principal.organizationId}:user:${principal.userId}`;
+  return tenantObjectName({ orgId: principal.organizationId, userId: principal.userId });
 }
 
 /** The hub for the current caller, or undefined (no signed-in caller: nothing to do). */

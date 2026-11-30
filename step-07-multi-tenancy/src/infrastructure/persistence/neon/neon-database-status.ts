@@ -10,15 +10,20 @@ export class NeonDatabaseStatusReader implements BusinessDatabaseStatusReader {
   constructor(
     private readonly db: TenantDatabase,
     private readonly organizationId: string,
+    private readonly tier: "shared" | "dedicated" = "shared",
   ) {}
 
   status(): Promise<BusinessDatabaseStatus> {
     return this.db.forTenant(this.organizationId, async (query) => {
       // to_regclass is NULL until the runner has made the table (no migrations yet).
-      const [{ ready }] = (await query("SELECT to_regclass('public.schema_migrations') IS NOT NULL AS ready", [])) as Array<{ ready: boolean }>;
-      if (!ready) return { migrations: [] };
+      // current_database() is the proof of where this company's queries go.
+      const [{ ready, database }] = (await query("SELECT to_regclass('public.schema_migrations') IS NOT NULL AS ready, current_database() AS database", [])) as Array<{
+        ready: boolean;
+        database: string;
+      }>;
+      if (!ready) return { tier: this.tier, database, migrations: [] };
       const rows = (await query("SELECT name, applied_at FROM public.schema_migrations ORDER BY name", [])) as Array<{ name: string; applied_at: string | Date }>;
-      return { migrations: rows.map((r) => ({ name: r.name, appliedAt: new Date(r.applied_at).toISOString() })) };
+      return { tier: this.tier, database, migrations: rows.map((r) => ({ name: r.name, appliedAt: new Date(r.applied_at).toISOString() })) };
     });
   }
 }

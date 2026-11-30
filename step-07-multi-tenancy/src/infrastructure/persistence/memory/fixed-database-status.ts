@@ -5,7 +5,9 @@ import type { BusinessDatabaseStatus, BusinessDatabaseStatusReader } from "../..
 // The Neon reader itself is exercised against a real branch by
 // `npm run db:migrate` and the end-to-end tests.
 export class FixedDatabaseStatusReader implements BusinessDatabaseStatusReader {
+  constructor(private readonly tier: "shared" | "dedicated" = "shared") {}
+
   async status(): Promise<BusinessDatabaseStatus> {
-    return { migrations: [{ name: "0001_test.sql", appliedAt: "2026-11-28T00:00:00.000Z" }] };
+    return { tier: this.tier, database: "test", migrations: [{ name: "0001_test.sql", appliedAt: "2026-11-28T00:00:00.000Z" }] };
   }
 }

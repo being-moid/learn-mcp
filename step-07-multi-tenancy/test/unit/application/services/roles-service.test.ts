@@ -19,7 +19,7 @@ describe("RolesService", () => {
 
   it("seeds the three default roles once", async () => {
     await seedDefaultRoles(repo);
-    expect(repo.roles.map((r) => `${r.builtin}:${r.name}:${r.permissions.length}`)).toEqual(["owner:Owner:6", "admin:Admin:6", "member:Member:2"]);
+    expect(repo.roles.map((r) => `${r.builtin}:${r.name}:${r.permissions.length}`)).toEqual(["owner:Owner:7", "admin:Admin:7", "member:Member:2"]);
   });
 
   describe("permissions on every action", () => {

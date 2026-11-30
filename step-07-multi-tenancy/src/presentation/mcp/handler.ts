@@ -15,8 +15,8 @@ import { createServer } from "./server";
 // (composition root) and a fresh McpServer.
 export const mcpHandler = createMcpHandler(
   (ctx) => {
-    const { membership } = callerFromAuthInfo(ctx.authInfo);
-    return createServer(buildServices(membership));
+    const { tenant } = callerFromAuthInfo(ctx.authInfo);
+    return createServer(buildServices(tenant));
   },
   {
     bus: selectEventBus(),

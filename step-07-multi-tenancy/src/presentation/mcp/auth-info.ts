@@ -1,15 +1,15 @@
 import type { AuthInfo } from "@modelcontextprotocol/server";
-import type { Membership } from "../../domain/entities/membership";
 import type { Principal } from "../../domain/entities/principal";
+import type { TenantContext } from "../../domain/tenant";
 
-// Carries the caller (who they are, and their current membership: role and
-// permissions) from the checks in index.ts to the per-request factory
+// Carries the caller (who they are, and their tenant context: company, user,
+// current role and permissions, tier) from the checks in index.ts to the per-request factory
 // (handler.ts). The MCP SDK passes `authInfo` from
 // handler.fetch(request, { authInfo }) through to the factory as ctx.authInfo.
 
 export interface Caller {
   principal: Principal;
-  membership: Membership;
+  tenant: TenantContext;
 }
 
 export function callerToAuthInfo(caller: Caller, token = ""): AuthInfo {
@@ -27,6 +27,6 @@ export function callerToAuthInfo(caller: Caller, token = ""): AuthInfo {
  */
 export function callerFromAuthInfo(authInfo: AuthInfo | undefined): Caller {
   const caller = authInfo?.extra?.caller as Caller | undefined;
-  if (!caller?.principal || !caller.membership) throw new Error("MCP request reached the handler without an authenticated, checked caller");
+  if (!caller?.principal || !caller.tenant) throw new Error("MCP request reached the handler without an authenticated, checked caller");
   return caller;
 }

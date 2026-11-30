@@ -9,8 +9,11 @@ describe("database_status", () => {
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toEqual({
       connected: true,
+      tier: "shared",
+      database: "test",
       migrations: [{ name: "0001_test.sql", appliedAt: "2026-11-28T00:00:00.000Z" }],
     });
     expect(result.content[0].text).toContain("0001_test.sql");
+    expect(result.content[0].text).toContain("the shared database");
   });
 });

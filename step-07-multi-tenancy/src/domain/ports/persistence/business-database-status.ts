@@ -6,6 +6,10 @@ export interface AppliedMigration {
 
 /** What the business database (Neon) reports about itself. */
 export interface BusinessDatabaseStatus {
+  /** The tenant's tier: the shared database, or its own (step 07). */
+  tier: "shared" | "dedicated";
+  /** The Postgres database the query actually reached (current_database()). */
+  database: string;
   /** The migrations that have run, oldest first (empty before the first one). */
   migrations: AppliedMigration[];
 }
