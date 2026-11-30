@@ -1,0 +1,36 @@
+# Step 08: type-check and run the Workers-runtime tests on every change to
+# the step. The tests include the retrieval question set
+# (test/evals/retrieval.test.ts), run with the deterministic test embedder:
+# no network, no secrets, and the build fails if found-in-the-top-three or
+# correct abstentions drop below evals/baseline.json. The measured run with
+# the real model (npm run eval:retrieval) needs a Wrangler login and a Neon
+# branch, so it's run by hand and recorded in evals/results-bge-m3.json.
+name: step-08 tests
+
+on:
+  pull_request:
+    paths: ["step-08-semantic-search-pgvector/**", ".github/workflows/step-08-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["step-08-semantic-search-pgvector/**"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-08-semantic-search-pgvector
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
+      - run: npm ci
+      - run: npx tsc -p .
+      - run: npm test
