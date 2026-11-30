@@ -29,7 +29,7 @@
   // start with the company (tenantKey: org:<orgId>:settings), so two
   // companies can never share an entry. Neon stays the source of truth.
   // Created with: npx wrangler kv namespace create learn-mcp-step-19-tenant-cache
-  "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "20b8c2f942bf41ec9f196f22791403f6" }],
+  "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "b559da5db5a64acf9db6b6ef345536aa" }],
   // The Worker reaches Neon through the Hyperdrive configs at the end of this file.
   // Workers AI (step 08): embeddings for search by meaning, with
   // @cf/baai/bge-m3 (1,024 numbers per text). Tests use a deterministic test
